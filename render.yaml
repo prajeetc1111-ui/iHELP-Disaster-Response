@@ -1,0 +1,51 @@
+databases:
+  - name: ihelp-db
+    databaseName: ihelp
+    user: ihelp
+    plan: free
+
+services:
+  - type: web
+    name: ihelp-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ihelp-db
+          property: connectionString
+      - key: DEMO_MODE
+        value: "true"
+      - key: LLM_PROVIDER
+        value: local_nlp
+      - key: LLM_MODEL
+        value: gemini-2.0-flash
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.onrender\.com
+      - key: LLM_API_KEY
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+
+  - type: web
+    name: ihelp-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: ihelp-backend
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

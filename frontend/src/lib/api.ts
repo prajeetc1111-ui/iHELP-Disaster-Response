@@ -1,4 +1,14 @@
-const API_BASE = import.meta.env.VITE_API_URL || "";
+function normalizeApiBase(raw: string | undefined): string {
+  const trimmed = (raw || "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  // Support Render Blueprint host values (e.g. "ihelp-backend.onrender.com")
+  return `https://${trimmed}`;
+}
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

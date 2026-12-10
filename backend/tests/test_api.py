@@ -7,7 +7,28 @@ from fastapi.testclient import TestClient
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_ihelp.db"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from app.config import Settings, normalize_database_url  # noqa: E402
 from app.main import app  # noqa: E402
+
+
+def test_render_config_normalization():
+    assert (
+        normalize_database_url("postgres://user:pass@dpg-123.render.com:5432/ihelp?sslmode=require")
+        == "postgresql+asyncpg://user:pass@dpg-123.render.com:5432/ihelp?ssl=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host:5432/ihelp")
+        == "postgresql+asyncpg://user:pass@host:5432/ihelp"
+    )
+    cfg = Settings(
+        CORS_ORIGINS="https://custom.example.com/,http://localhost:5173",
+        FRONTEND_URL="ihelp-frontend.onrender.com",
+    )
+    assert cfg.get_cors_origins() == [
+        "https://custom.example.com",
+        "http://localhost:5173",
+        "https://ihelp-frontend.onrender.com",
+    ]
 
 
 @pytest.fixture(scope="module")
@@ -21,6 +42,10 @@ def client():
 
 
 def test_health_and_dashboard(client: TestClient):
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["status"] == "operational"
+
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "operational"

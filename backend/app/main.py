@@ -43,7 +43,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=settings.get_cors_origins(),
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -68,6 +69,17 @@ for router in [
     app.include_router(router)
 
 
+@app.get("/")
+async def root_status():
+    return {
+        "status": "operational",
+        "service": "iHELP Command Backend",
+        "version": settings.APP_VERSION,
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/api/health")
 async def health_check():
     return {
@@ -75,5 +87,5 @@ async def health_check():
         "service": "iHELP Command Backend",
         "version": settings.APP_VERSION,
         "demo_mode": settings.DEMO_MODE,
-        "database_driver": settings.DATABASE_URL.split(":")[0],
+        "database_driver": settings.normalized_database_url.split(":")[0],
     }
