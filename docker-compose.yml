@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ihelp-postgres
+    environment:
+      POSTGRES_USER: ihelp
+      POSTGRES_PASSWORD: ihelp_secret
+      POSTGRES_DB: ihelp
+    ports:
+      - "5432:5432"
+    volumes:
+      - ihelp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ihelp -d ihelp"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ihelp-backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://ihelp:ihelp_secret@postgres:5432/ihelp
+      DEMO_MODE: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ihelp-frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  ihelp_pgdata:
